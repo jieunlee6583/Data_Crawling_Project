@@ -1,0 +1,6 @@
+bs4
+selenium
+pandas
+requests
+python-dotenv
+google-api-python-client
