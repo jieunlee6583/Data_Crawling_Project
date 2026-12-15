@@ -12,16 +12,12 @@ from googleapiclient.discovery import build
 load_dotenv()
 API_KEY = os.getenv("YOUTUBE_API_KEY")
 
-# 1. 검색어를 리스트로 분리 (키워드별로 각각 검색)
+# 검색어를 리스트로 분리 (키워드별로 각각 검색)
 CATEGORY_KEYWORDS = {
-    "hairloss": [
-        "탈모 영양제 후기",
-        "탈모 보조제 추천",
-        "비오틴 탈모 효과",
-        "맥주효모 탈모 후기",
-        "탈모약 대신",
-        "탈모 샴푸 찐후기"
-    ]
+    "diet": ["다이어트 보조제 후기"],
+    "hairloss": ["탈모완화 제품 후기"],
+    "acne": ["여드름 크림 후기"],
+    "probiotics": ["유산균 후기"],
 }
 
 COMMON_FILTER_WORDS = ["치료", "완치", "나았", "약 대신", "약 끊", "무조건", "100%", "부작용 없"]

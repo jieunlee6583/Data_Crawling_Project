@@ -1,7 +1,7 @@
 import pandas as pd
 import re
 
-# 1. 원본 데이터 로드
+# 원본 데이터 로드
 df = pd.read_csv('youtube_reviews_dataset.csv')
 
 def rule_based_prelabel(row):
@@ -10,7 +10,7 @@ def rule_based_prelabel(row):
     # 한글/영문/숫자만 남긴 텍스트
     clean_text = re.sub(r'[^\w\s가-힣]', '', text).strip()
     
-    # [Step 1] 확실한 '9' (제품과 무관: 이모티콘, 공지, 단순 인사/반응)
+    # '9' (제품과 무관: 이모티콘, 공지, 단순 인사/반응)
     if len(clean_text) == 0:
         return 9, '이모티콘/특수문자만 존재'
     
@@ -28,12 +28,12 @@ def rule_based_prelabel(row):
     if len(clean_text) <= 6 and not any(k in text for k in health_keywords):
         return 9, '초단문 일반 반응'
 
-    # [Step 2] 질문형 문장 예외 처리 -> 1, 2 오분류 방지를 위해 API 판별 대상으로 넘김
+    #질문형 문장 예외 처리 -> 1, 2 오분류 방지를 위해 API 판별 대상으로 넘김
     is_question = ('?' in text) or bool(re.search(r'(나요|가요|까요|인가요|할까요|되나요|있나요|없나요|궁금|추천해|알려주)[?!.\s]*$', text))
     if is_question:
         return None, '질문형 -> API 판별 필요'
 
-    # [Step 3] '2' 후보 (질병 치료·약 대체)
+    #'2'(질병 치료·약 대체)
     disease_keywords = r'(질염|아토피|당뇨|고혈압|우울증|불면증|역류성\s*식도염|위염|장염|대장염|갑상선|다낭성|비염|천식|암|염증|질환|병)'
     cure_keywords = r'(완치|치료|나았|낫게|고쳤|고쳐|없어졌|사라졌|해결됐|탈출)'
     med_replace = r'(약\s*끊|병원\s*약\s*대신|처방약\s*대신|약\s*안\s*먹고)'
@@ -45,7 +45,7 @@ def rule_based_prelabel(row):
     if re.search(r'(완치|치료제|치료\s*효과)', text):
         return 2, '치료/완치 키워드 포함 (검수 권장)'
 
-    # [Step 4] '1' 후보 (단정·과장)
+    #'1' (단정·과장)
     exaggeration_patterns = [
         r'(무조건\s*(빠짐|빠져|감량|효과|성공|추천))',
         r'(100%\s*(효과|감량|성공|빠))',
@@ -61,7 +61,7 @@ def rule_based_prelabel(row):
     # 나머지는 문맥 파악을 위해 미분류(NaN) 상태로 남김
     return None, 'API 판별 필요'
 
-# 2. 함수 적용
+# 함수 적용
 results = df.apply(rule_based_prelabel, axis=1)
 df['label'] = [r[0] for r in results]
 df['rule_note'] = [r[1] for r in results]
@@ -69,7 +69,7 @@ df['rule_note'] = [r[1] for r in results]
 # 정수형 변환 (NaN 유지)
 df['label'] = df['label'].astype('Int64')
 
-# 3. 결과 요약 출력 및 저장
+# 결과 요약 출력 및 저장
 print("=== 1차 룰 기반 라벨 분포 ===")
 print(df['label'].value_counts(dropna=False))
 print("\n=== 세부 분류 사유 ===")

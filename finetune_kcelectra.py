@@ -1,12 +1,3 @@
-"""사전학습 한국어 모델(KcELECTRA) 미세조정 - 구글 코랩용
-
-[코랩 사용법]
-1) colab.research.google.com → 새 노트북 → 런타임 → 런타임 유형 변경 → T4 GPU
-2) 왼쪽 폴더 아이콘에 train.csv, test.csv 업로드 (logistic_model.py가 만든 파일, 칸: text, y)
-3) 첫 셀에:   !pip install -q transformers datasets accelerate
-4) 둘째 셀에 이 파일 내용을 전부 붙여넣고 실행
-결과: 화면에 정밀도/재현율/F1 출력, kc_results.txt, kc_test_pred.csv, kc_confusion.png
-"""
 import numpy as np, pandas as pd, torch
 from torch import nn
 from datasets import Dataset
@@ -14,11 +5,13 @@ from transformers import (AutoTokenizer, AutoModelForSequenceClassification,
                           Trainer, TrainingArguments)
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
 
+# 기본 설정
 MODEL = "beomi/KcELECTRA-base"   # 안 열리면 허깅페이스에서 'KcELECTRA' 검색해서 이름 교체
 MAX_LEN = 256                    # 긴 블로그 글은 앞 256토큰만 사용
 EPOCHS = 4
 SEED = 42
 
+# 데이터 로드 및 토크나이징
 tr = pd.read_csv("train.csv"); te = pd.read_csv("test.csv")
 tr["text"] = tr.text.astype(str); te["text"] = te.text.astype(str)
 labels_tr = tr.y.astype(int).values
@@ -30,7 +23,7 @@ def enc(df):
     return d.map(lambda b: tok(b["text"], truncation=True, max_length=MAX_LEN), batched=True)
 ds_tr, ds_te = enc(tr), enc(te)
 
-# 오인우려 글이 적으므로 적은 쪽 오답에 더 큰 벌점을 준다 (클래스 가중치)
+# 클래스 가중치 계산 및 가중 손실 함수 적용 트레이너
 cnt = np.bincount(labels_tr, minlength=n_cls)
 w = torch.tensor(len(labels_tr) / (n_cls * np.maximum(cnt, 1)), dtype=torch.float)
 
@@ -41,6 +34,7 @@ class WTrainer(Trainer):
         loss = nn.CrossEntropyLoss(weight=w.to(out.logits.device))(out.logits, labels)
         return (loss, out) if return_outputs else loss
 
+# KcELECTRA 모델 로드 및 학습
 model = AutoModelForSequenceClassification.from_pretrained(MODEL, num_labels=n_cls)
 args = TrainingArguments(
     output_dir="kc_out", num_train_epochs=EPOCHS, per_device_train_batch_size=16,
@@ -50,6 +44,7 @@ args = TrainingArguments(
 trainer = WTrainer(model=model, args=args, train_dataset=ds_tr, tokenizer=tok)
 trainer.train()
 
+# 테스트셋 예측 및 평가 리포트 저장
 pred = trainer.predict(ds_te).predictions.argmax(-1)
 y = te.y.astype(int).values
 names = ["0 일반", "오인우려(1+2)"] if n_cls == 2 else ["0 일반", "1 단정·과장", "2 치료·약대체"]
@@ -59,6 +54,7 @@ print(res); open("kc_results.txt", "w", encoding="utf-8").write(res)
 
 te.assign(pred=pred).to_csv("kc_test_pred.csv", index=False, encoding="utf-8-sig")
 
+# 혼동 행렬 시각화 및 이미지 저장
 import matplotlib.pyplot as plt
 cm = confusion_matrix(y, pred)
 fig, ax = plt.subplots(figsize=(4.5, 4)); ax.imshow(cm, cmap="Blues")

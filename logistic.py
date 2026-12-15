@@ -1,10 +1,3 @@
-"""댓글 분류 모델 학습·평가 (TF-IDF + 로지스틱 회귀) - 80/20 분할 후 train.csv/test.csv 저장
-
-준비: pip install scikit-learn pandas matplotlib
-실행: python logistic_model.py merged_reviews_updated.csv        (칸: text, label 필요)
-      python logistic_model.py merged_reviews_updated.csv multi  (0/1/2 세 분류. 기본은 0 vs 오인우려(1+2))
-결과: train.csv, test.csv (코랩 사전학습 모델에도 똑같이 사용), results.txt, confusion_matrix.png, top_words.png, errors.csv
-"""
 import sys, platform
 import numpy as np, pandas as pd
 import matplotlib
@@ -59,7 +52,7 @@ log("\n[기준선: 항상 다수 분류로 찍기] 정확도 %.3f, macro-F1 %.3f
 log("[로지스틱 회귀]            정확도 %.3f, macro-F1 %.3f" % ((pred == y_te).mean(), f1_score(y_te, pred, average="macro")))
 log("\n" + classification_report(y_te, pred, target_names=names[:len(set(y_te))] if len(set(y_te)) == len(names) else None, zero_division=0))
 
-# 5겹 교차검증: 데이터가 적을 때 한 번 나눈 결과만 믿지 않기 위해
+# 5겹 교차검증
 k = min(5, df.y.value_counts().min())
 if k >= 2:
     scores = []
