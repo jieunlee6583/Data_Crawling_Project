@@ -169,3 +169,4 @@ if __name__ == "__main__":
     
     df_merged.to_csv(target_file, index=False, encoding="utf-8-sig")
     print(f"\n저장 완료: {target_file} (총 {len(df_merged)}건)")
+    
