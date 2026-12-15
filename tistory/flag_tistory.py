@@ -14,7 +14,7 @@ data/tistory_*.csv 4개에 1차 라벨을 붙여 data/tistory_labeling.csv로 �
   rule_flag        : 1차 라벨 숫자. 규칙에 걸리면 1, 아니면 0 (친구 코드와 같은 형식)
   auto_type        : 1차 분류. 정상 / 과장 / 오인 (오인 표현이 하나라도 있으면 '오인')
   is_sponsored     : 협찬 표시가 있으면 1
-  label            : 사람이 확인해서 채우는 최종 라벨 (1 = 오인유도, 0 = 정상, 2 = 애매함 / 친구 코드와 같은 형식)
+  label            : 사람이 확인해서 채우는 최종 라벨 (0 = 정상, 1 = 과장, 2 = 의약품 오인, 9 = 애매함 / 팀 공통 기준)
   memo             : 판단 이유
 
 실행: python flag_tistory.py  -> data/tistory_labeling.csv
@@ -117,7 +117,7 @@ def main():
     df["memo"] = ""
 
     # 라벨링할 때 보는 칸을 앞에, 긴 본문은 맨 뒤에
-    cols = ["id", "category", "title", "auto_type", "matched_patterns", "근거_문장", "label", "memo",
+    cols = ["id", "source", "category", "title", "auto_type", "matched_patterns", "근거_문장", "label", "memo",
             "rule_flag", "is_sponsored", "keyword", "url", "text"]
     df[cols].to_csv(OUTPUT_CSV, index=False, encoding="utf-8-sig")
 
